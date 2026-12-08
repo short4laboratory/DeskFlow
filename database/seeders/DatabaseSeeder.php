@@ -15,8 +15,12 @@ class DatabaseSeeder extends Seeder
      */
     public function run(): void
     {
-        // User::factory(10)->create();
+        $this->call([
+            AmenitySeeder::class,
+            SpaceSeeder::class,
+        ]);
 
+        // Demo users and bookings arrive with the Day 6–7 demo seeder.
         User::factory()->create([
             'name' => 'Test User',
             'email' => 'test@example.com',

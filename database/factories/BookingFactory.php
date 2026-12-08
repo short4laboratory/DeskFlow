@@ -26,6 +26,7 @@ class BookingFactory extends Factory
         $startsAt = now()->addDays(fake()->numberBetween(1, 14))->setTime(fake()->numberBetween(8, 16), 0);
 
         return [
+            'reference_code' => fake()->unique()->regexify('DF-[A-Z0-9]{6}'),
             'user_id' => User::factory(),
             'space_id' => Space::factory(),
             'starts_at' => $startsAt,

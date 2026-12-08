@@ -7,6 +7,7 @@ use App\Models\Booking;
 use App\Models\Space;
 use Carbon\CarbonImmutable;
 use Carbon\CarbonInterface;
+use Illuminate\Database\Eloquent\Collection;
 
 final class AvailabilityService
 {
@@ -20,23 +21,74 @@ final class AvailabilityService
      */
     public function slotsFor(Space $space, CarbonInterface $date): array
     {
-        if (! $space->is_active) {
+        $window = $this->bookableWindow($space, $date);
+
+        if ($window === null) {
             return [];
+        }
+
+        $bookings = Booking::whereBelongsTo($space)
+            ->blocking()
+            ->overlapping(...$window)
+            ->get(['starts_at', 'ends_at']);
+
+        return $this->buildSlots(...$window, bookings: $bookings);
+    }
+
+    /**
+     * How many bookable slots each space has left on the given date, using one bookings query in total.
+     *
+     * @param  Collection<int, Space>  $spaces
+     * @return array<int, int> open slot count keyed by space id
+     */
+    public function openSlotCounts(Collection $spaces, CarbonInterface $date): array
+    {
+        $day = CarbonImmutable::instance($date)->startOfDay();
+
+        $bookingsBySpace = Booking::whereIn('space_id', $spaces->modelKeys())
+            ->blocking()
+            ->overlapping($day, $day->addDay())
+            ->get(['space_id', 'starts_at', 'ends_at'])
+            ->groupBy('space_id');
+
+        $counts = [];
+
+        foreach ($spaces as $space) {
+            $window = $this->bookableWindow($space, $day);
+
+            $counts[$space->id] = $window === null ? 0 : count(array_filter(
+                $this->buildSlots(...$window, bookings: $bookingsBySpace->get($space->id, new Collection)),
+                fn (TimeSlot $slot) => $slot->isAvailable(),
+            ));
+        }
+
+        return $counts;
+    }
+
+    /**
+     * First slot start and closing time on the date, or null when the space takes no bookings that day.
+     *
+     * @return array{0: CarbonImmutable, 1: CarbonImmutable}|null
+     */
+    private function bookableWindow(Space $space, CarbonInterface $date): ?array
+    {
+        if (! $space->is_active) {
+            return null;
         }
 
         $day = CarbonImmutable::instance($date)->startOfDay();
         $opensAt = $day->setTimeFromTimeString($space->opens_at)->ceilHour();
         $closesAt = $day->setTimeFromTimeString($space->closes_at);
 
-        if ($closesAt <= $opensAt) {
-            return [];
-        }
+        return $closesAt > $opensAt ? [$opensAt, $closesAt] : null;
+    }
 
-        $bookings = Booking::whereBelongsTo($space)
-            ->blocking()
-            ->overlapping($opensAt, $closesAt)
-            ->get(['starts_at', 'ends_at']);
-
+    /**
+     * @param  Collection<int, Booking>  $bookings  confirmed bookings overlapping the window
+     * @return list<TimeSlot>
+     */
+    private function buildSlots(CarbonImmutable $opensAt, CarbonImmutable $closesAt, Collection $bookings): array
+    {
         $now = CarbonImmutable::now();
         $slots = [];
 

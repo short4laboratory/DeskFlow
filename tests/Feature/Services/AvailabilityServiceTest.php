@@ -98,6 +98,7 @@ it('serializes slots for the frontend', function () {
         'starts_at' => '2026-12-08T08:00:00+00:00',
         'ends_at' => '2026-12-08T09:00:00+00:00',
         'label' => '08:00',
+        'end_label' => '09:00',
         'available' => false,
         'reason' => 'booked',
     ]);
