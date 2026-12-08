@@ -1,4 +1,4 @@
-import { Head, Link, router, usePage } from '@inertiajs/react';
+import { Head, Link, router, useForm, usePage } from '@inertiajs/react';
 import {
     ArrowLeft,
     ChevronLeft,
@@ -7,6 +7,8 @@ import {
     Users,
 } from 'lucide-react';
 import { useState } from 'react';
+import { create as login } from '@/actions/App/Http/Controllers/Auth/AuthenticatedSessionController';
+import { store as storeBooking } from '@/actions/App/Http/Controllers/BookingController';
 import {
     index as spacesIndex,
     show as spacesShow,
@@ -102,36 +104,61 @@ export default function SpacesShow({ space, date, today, slots }: Props) {
 type Selection = { start: number; end: number } | null;
 
 function SlotPicker({ space, date, today, slots }: Props) {
-    const { auth } = usePage().props;
-    const [selection, setSelection] = useState<Selection>(null);
+    const page = usePage();
+    const { auth } = page.props;
+    const [picked, setSelection] = useState<Selection>(null);
+    const form = useForm({ starts_at: '', ends_at: '' });
 
     const allFree = (from: number, to: number) =>
         slots.slice(from, to + 1).every((slot) => slot.available);
+
+    // After a failed booking the slots reload; drop the selection if any of its hours got taken.
+    const selection =
+        picked && allFree(picked.start, picked.end) ? picked : null;
+
+    function book() {
+        if (selection === null) {
+            return;
+        }
+
+        form.transform(() => ({
+            starts_at: slots[selection.start].starts_at,
+            ends_at: slots[selection.end].ends_at,
+        }));
+        form.post(storeBooking.url(space.id), {
+            preserveScroll: true,
+            preserveState: true,
+        });
+    }
 
     function choose(index: number) {
         if (!slots[index].available) {
             return;
         }
 
-        setSelection((current) => {
-            if (current === null) {
-                return { start: index, end: index };
-            }
+        form.clearErrors();
+        setSelection(nextSelection(selection, index));
+    }
 
-            if (current.start === index && current.end === index) {
-                return null; // clicking a lone selected slot clears it
-            }
-
-            if (index > current.end && allFree(current.end + 1, index)) {
-                return { start: current.start, end: index };
-            }
-
-            if (index < current.start && allFree(index, current.start - 1)) {
-                return { start: index, end: current.end };
-            }
-
+    function nextSelection(current: Selection, index: number): Selection {
+        if (current === null) {
             return { start: index, end: index };
-        });
+        }
+
+        if (current.start === index && current.end === index) {
+            return null; // clicking a lone selected slot clears it
+        }
+
+        // Extend the range only across free hours; otherwise start over.
+        if (index > current.end && allFree(current.end + 1, index)) {
+            return { start: current.start, end: index };
+        }
+
+        if (index < current.start && allFree(index, current.start - 1)) {
+            return { start: index, end: current.end };
+        }
+
+        return { start: index, end: index };
     }
 
     function goToDate(day: string) {
@@ -249,13 +276,32 @@ function SlotPicker({ space, date, today, slots }: Props) {
                     </dl>
                 )}
 
-                <button
-                    type="button"
-                    disabled
-                    className="mt-4 w-full rounded-lg bg-indigo-600 px-4 py-2.5 text-sm font-semibold text-white disabled:cursor-not-allowed disabled:opacity-50"
-                >
-                    {auth.user ? 'Confirm booking' : 'Log in to book'}
-                </button>
+                {(form.errors.starts_at ?? form.errors.ends_at) && (
+                    <p
+                        role="alert"
+                        className="mt-3 rounded-lg bg-red-50 px-3 py-2 text-sm text-red-800 dark:bg-red-950 dark:text-red-300"
+                    >
+                        {form.errors.starts_at ?? form.errors.ends_at}
+                    </p>
+                )}
+
+                {auth.user ? (
+                    <button
+                        type="button"
+                        onClick={book}
+                        disabled={selection === null || form.processing}
+                        className="mt-4 w-full rounded-lg bg-indigo-600 px-4 py-2.5 text-sm font-semibold text-white hover:bg-indigo-500 disabled:cursor-not-allowed disabled:opacity-50"
+                    >
+                        {form.processing ? 'Booking…' : 'Confirm booking'}
+                    </button>
+                ) : (
+                    <Link
+                        href={login.url({ query: { redirect: page.url } })}
+                        className="mt-4 block w-full rounded-lg bg-indigo-600 px-4 py-2.5 text-center text-sm font-semibold text-white hover:bg-indigo-500"
+                    >
+                        Log in to book
+                    </Link>
+                )}
             </div>
         </div>
     );

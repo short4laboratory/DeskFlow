@@ -35,3 +35,27 @@ export type TimeSlot = {
     available: boolean;
     reason: 'booked' | 'past' | null;
 };
+
+export type BookingStatus = 'confirmed' | 'cancelled' | 'completed';
+
+export type Booking = {
+    id: number;
+    reference_code: string;
+    space: { name: string; slug: string };
+    date: string; // YYYY-MM-DD
+    start_label: string; // HH:MM
+    end_label: string;
+    hours: number;
+    total_amount_cents: number;
+    status: BookingStatus;
+    status_label: string;
+    can_cancel: boolean;
+    /** Why an upcoming booking can't be cancelled (e.g. inside the cutoff window). */
+    cancel_blocked_reason: string | null;
+};
+
+/** One-time message flashed by the server via Inertia::flash('toast', ...). */
+export type Toast = {
+    type: 'success' | 'error';
+    message: string;
+};

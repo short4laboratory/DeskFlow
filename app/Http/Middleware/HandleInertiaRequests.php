@@ -39,7 +39,8 @@ class HandleInertiaRequests extends Middleware
             ...parent::share($request),
             'name' => config('app.name'),
             'auth' => [
-                'user' => $request->user(),
+                // Only what the UI needs; never the whole model.
+                'user' => $request->user()?->only(['id', 'name', 'email', 'role']),
             ],
         ];
     }

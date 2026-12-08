@@ -2,7 +2,6 @@
 
 namespace Database\Seeders;
 
-use App\Models\User;
 use Illuminate\Database\Console\Seeds\WithoutModelEvents;
 use Illuminate\Database\Seeder;
 
@@ -11,19 +10,15 @@ class DatabaseSeeder extends Seeder
     use WithoutModelEvents;
 
     /**
-     * Seed the application's database.
+     * Seed the demo: 8 amenities, 6 spaces, 15 users (incl. the two demo accounts) and 40 bookings.
      */
     public function run(): void
     {
         $this->call([
             AmenitySeeder::class,
             SpaceSeeder::class,
-        ]);
-
-        // Demo users and bookings arrive with the Day 6–7 demo seeder.
-        User::factory()->create([
-            'name' => 'Test User',
-            'email' => 'test@example.com',
+            UserSeeder::class,
+            BookingSeeder::class,
         ]);
     }
 }
