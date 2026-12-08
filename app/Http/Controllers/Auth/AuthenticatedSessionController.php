@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Auth;
 
+use App\Http\Controllers\Auth\Concerns\RedirectsAfterLogin;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Auth\LoginRequest;
 use Illuminate\Http\RedirectResponse;
@@ -13,6 +14,8 @@ use Inertia\Response;
 
 class AuthenticatedSessionController extends Controller
 {
+    use RedirectsAfterLogin;
+
     public function create(Request $request): Response
     {
         // "Log in to book" links pass the page to come back to. Only same-site paths are accepted,
@@ -33,7 +36,7 @@ class AuthenticatedSessionController extends Controller
         $request->authenticate();
         $request->session()->regenerate();
 
-        return redirect()->intended(route('spaces.index', absolute: false));
+        return $this->redirectAfterLogin($request->user());
     }
 
     public function destroy(Request $request): RedirectResponse

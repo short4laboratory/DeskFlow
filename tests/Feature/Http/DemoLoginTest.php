@@ -4,16 +4,16 @@ use App\Enums\UserRole;
 use App\Models\User;
 use Database\Seeders\UserSeeder;
 
-it('logs straight into the seeded demo account', function (string $role, string $email) {
+it('logs straight into the seeded demo account and lands on its home', function (string $role, string $email, string $home) {
     $this->seed(UserSeeder::class);
 
-    $this->post("/demo-login/{$role}")->assertRedirect(route('spaces.index'));
+    $this->post("/demo-login/{$role}")->assertRedirect($home);
 
     $this->assertAuthenticatedAs(User::where('email', $email)->sole());
     expect(auth()->user()->role)->toBe(UserRole::from($role));
 })->with([
-    'member' => ['member', 'member@deskflow.test'],
-    'admin' => ['admin', 'admin@deskflow.test'],
+    'member → catalog' => ['member', 'member@deskflow.test', '/'],
+    'admin → admin panel' => ['admin', 'admin@deskflow.test', '/admin'],
 ]);
 
 it('returns to the page the visitor came from', function () {

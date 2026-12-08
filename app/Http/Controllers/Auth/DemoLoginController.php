@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Auth;
 
 use App\Enums\UserRole;
+use App\Http\Controllers\Auth\Concerns\RedirectsAfterLogin;
 use App\Http\Controllers\Controller;
 use App\Models\User;
 use Illuminate\Http\RedirectResponse;
@@ -12,6 +13,8 @@ use Illuminate\Support\Facades\Config;
 
 class DemoLoginController extends Controller
 {
+    use RedirectsAfterLogin;
+
     /**
      * Log straight into the seeded demo account for the given role.
      */
@@ -32,6 +35,6 @@ class DemoLoginController extends Controller
         Auth::login($user);
         $request->session()->regenerate();
 
-        return redirect()->intended(route('spaces.index', absolute: false));
+        return $this->redirectAfterLogin($user);
     }
 }

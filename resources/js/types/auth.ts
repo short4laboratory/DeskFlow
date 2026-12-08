@@ -10,4 +10,6 @@ export type User = {
 
 export type Auth = {
     user: User | null;
+    /** Link to the Filament admin panel; only set for admins. */
+    adminUrl: string | null;
 };

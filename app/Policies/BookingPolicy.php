@@ -12,6 +12,14 @@ use Illuminate\Support\Facades\Config;
 class BookingPolicy
 {
     /**
+     * Listing every member's bookings is an admin job. Members see their own via /bookings.
+     */
+    public function viewAny(User $user): bool
+    {
+        return $user->isAdmin();
+    }
+
+    /**
      * Owners and admins can see a booking (and download its calendar file).
      */
     public function view(User $user, Booking $booking): Response
@@ -24,12 +32,31 @@ class BookingPolicy
     /**
      * Whether the user may book this space at all. Whether the requested hours are bookable
      * (opening hours, on the hour, not in the past, free) is enforced by the BookingService.
+     *
+     * Without a space (e.g. the admin panel asking "show a Create button?"), any user may book.
      */
-    public function create(User $user, Space $space): Response
+    public function create(User $user, ?Space $space = null): Response
     {
-        return $space->is_active
+        return $space === null || $space->is_active
             ? Response::allow()
             : Response::deny('This space is not currently accepting bookings.');
+    }
+
+    /**
+     * Bookings are never edited in place: changing the time would skip the overlap check.
+     * Cancel and rebook instead.
+     */
+    public function update(User $user, Booking $booking): bool
+    {
+        return false;
+    }
+
+    /**
+     * Bookings are kept for revenue history; cancel instead of deleting.
+     */
+    public function delete(User $user, Booking $booking): bool
+    {
+        return false;
     }
 
     /**

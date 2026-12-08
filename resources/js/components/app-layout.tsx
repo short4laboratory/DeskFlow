@@ -48,6 +48,15 @@ export default function AppLayout({ children }: { children: ReactNode }) {
                         {auth.user ? (
                             <>
                                 {navLink(bookingsIndex.url(), 'My bookings')}
+                                {auth.adminUrl && (
+                                    // The admin panel is Filament (Livewire), not an Inertia page: use a full page load.
+                                    <a
+                                        href={auth.adminUrl}
+                                        className="text-stone-600 hover:text-stone-900 dark:text-stone-400 dark:hover:text-white"
+                                    >
+                                        Admin panel
+                                    </a>
+                                )}
                                 <span className="hidden items-center gap-2 text-stone-500 sm:flex dark:text-stone-400">
                                     {auth.user.name}
                                     {auth.user.role === 'admin' && (
