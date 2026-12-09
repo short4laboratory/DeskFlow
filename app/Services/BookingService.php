@@ -5,6 +5,7 @@ namespace App\Services;
 use App\Enums\BookingStatus;
 use App\Exceptions\InvalidBookingException;
 use App\Exceptions\SlotUnavailableException;
+use App\Jobs\SendBookingConfirmation;
 use App\Models\Booking;
 use App\Models\Space;
 use App\Models\User;
@@ -22,6 +23,9 @@ final class BookingService
      * sees every booking committed before it. On SQLite, which has no row locks, the connection's
      * IMMEDIATE transaction mode gives the same guarantee by taking the database write lock at BEGIN.
      *
+     * On success the confirmation email (with .ics) is queued. Every way of booking (member site,
+     * admin panel) goes through here, so every booking gets one.
+     *
      * @throws InvalidBookingException when the request breaks a booking rule
      * @throws SlotUnavailableException when the time overlaps a confirmed booking
      */
@@ -32,7 +36,7 @@ final class BookingService
 
         $this->ensureValidWindow($startsAt, $endsAt);
 
-        return DB::transaction(function () use ($user, $space, $startsAt, $endsAt): Booking {
+        $booking = DB::transaction(function () use ($user, $space, $startsAt, $endsAt): Booking {
             // Re-read the space under lock: it may have been deactivated or had its hours changed.
             $space = Space::whereKey($space->getKey())->lockForUpdate()->firstOrFail();
 
@@ -55,6 +59,12 @@ final class BookingService
                 'status' => BookingStatus::Confirmed,
             ]);
         }, attempts: 3);
+
+        // afterCommit: if a caller wrapped this in its own transaction, the job waits for that
+        // to commit too (and is dropped if it rolls back), so a worker never sees a missing booking.
+        SendBookingConfirmation::dispatch($booking)->afterCommit();
+
+        return $booking;
     }
 
     /**

@@ -1,5 +1,6 @@
 import { Head, Link } from '@inertiajs/react';
-import { CalendarDays } from 'lucide-react';
+import { CalendarDays, CalendarPlus } from 'lucide-react';
+import BookingCalendarController from '@/actions/App/Http/Controllers/BookingCalendarController';
 import { cancel } from '@/actions/App/Http/Controllers/BookingController';
 import {
     index as spacesIndex,
@@ -102,7 +103,16 @@ function BookingList({
                     </div>
 
                     {showActions && (
-                        <div className="shrink-0 sm:text-right">
+                        <div className="flex shrink-0 flex-wrap items-center gap-2 sm:justify-end">
+                            {/* A file download, not an Inertia visit, so a plain <a>. */}
+                            <a
+                                href={BookingCalendarController.url(booking.id)}
+                                download
+                                className="inline-flex items-center gap-1.5 rounded-lg border border-stone-300 px-3 py-1.5 text-sm font-medium hover:border-indigo-500 hover:text-indigo-700 dark:border-stone-700 dark:hover:text-indigo-300"
+                            >
+                                <CalendarPlus aria-hidden className="size-4" />
+                                Add to calendar
+                            </a>
                             {booking.can_cancel ? (
                                 <Link
                                     href={cancel.url(booking.id)}
