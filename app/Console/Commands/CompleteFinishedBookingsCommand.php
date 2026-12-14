@@ -10,7 +10,7 @@ use Illuminate\Console\Command;
 
 #[Signature('bookings:complete')]
 #[Description('Mark confirmed bookings that have ended as completed')]
-class CompleteFinishedBookings extends Command
+class CompleteFinishedBookingsCommand extends Command
 {
     public function handle(): int
     {

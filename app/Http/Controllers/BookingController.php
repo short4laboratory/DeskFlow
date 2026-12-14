@@ -5,13 +5,11 @@ namespace App\Http\Controllers;
 use App\Enums\BookingStatus;
 use App\Http\Requests\StoreBookingRequest;
 use App\Http\Resources\BookingResource;
-use App\Models\Booking;
 use App\Models\Space;
 use App\Services\BookingService;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\Gate;
 use Inertia\Inertia;
 use Inertia\Response;
 
@@ -61,19 +59,5 @@ class BookingController extends Controller
         ]);
 
         return to_route('bookings.index');
-    }
-
-    public function cancel(Booking $booking, BookingService $bookings): RedirectResponse
-    {
-        Gate::authorize('cancel', $booking);
-
-        $bookings->cancel($booking);
-
-        Inertia::flash('toast', [
-            'type' => 'success',
-            'message' => "Booking {$booking->reference_code} has been cancelled.",
-        ]);
-
-        return back();
     }
 }

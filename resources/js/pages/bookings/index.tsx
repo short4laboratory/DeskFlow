@@ -1,7 +1,7 @@
 import { Head, Link } from '@inertiajs/react';
 import { CalendarDays, CalendarPlus } from 'lucide-react';
 import BookingCalendarController from '@/actions/App/Http/Controllers/BookingCalendarController';
-import { cancel } from '@/actions/App/Http/Controllers/BookingController';
+import CancelBookingController from '@/actions/App/Http/Controllers/CancelBookingController';
 import {
     index as spacesIndex,
     show as spacesShow,
@@ -115,7 +115,9 @@ function BookingList({
                             </a>
                             {booking.can_cancel ? (
                                 <Link
-                                    href={cancel.url(booking.id)}
+                                    href={CancelBookingController.url(
+                                        booking.id,
+                                    )}
                                     method="patch"
                                     as="button"
                                     preserveScroll
